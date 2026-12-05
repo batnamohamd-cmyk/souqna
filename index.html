@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>سوقنا Souqna</title>
-
   <meta name="theme-color" content="#101827">
   <meta name="description" content="سوقنا منصة عربية للتجارة والفنون والمواهب">
 
@@ -18,7 +17,6 @@
 
 <header>
   <div class="top">
-
     <div class="profile">
       <div class="avatar">👑</div>
       <div>
@@ -29,18 +27,12 @@
 
     <div class="logo">سوقنا</div>
 
-    <button id="accountButton" type="button">
-      👤 حسابي
-    </button>
-
+    <button id="accountButton" type="button">👤 حسابي</button>
   </div>
 
   <div class="search">
-    <input
-      id="search"
-      type="search"
-      placeholder="ابحث عن منتج أو خدمة..."
-    >
+    <input id="search" type="search"
+      placeholder="ابحث عن منتج أو خدمة...">
     <button type="button" onclick="searchItems()">بحث</button>
   </div>
 </header>
@@ -50,6 +42,9 @@
   <section class="welcome">
     <h2>أهلاً بك في سوقنا</h2>
     <p>عالم واحد يجمع التجارة والإبداع والمواهب.</p>
+    <button id="openPublishButton" type="button">
+      ＋ أضف إعلاناً جديداً
+    </button>
   </section>
 
   <h3>أقسام سوقنا</h3>
@@ -65,20 +60,98 @@
     <div class="category"><span>🧰</span>الخدمات</div>
   </section>
 
+  <!-- نموذج إضافة إعلان -->
+
+  <section id="publishBox" hidden>
+
+    <h2>إضافة إعلان جديد</h2>
+    <p>اعرض منتجك أو خدمتك في سوقنا</p>
+
+    <form id="publishForm">
+
+      <label for="listingCategory">القسم</label>
+      <select id="listingCategory" required>
+        <option value="">اختر القسم</option>
+        <option value="البيع والشراء">البيع والشراء</option>
+        <option value="التحف والآثار">التحف والآثار</option>
+        <option value="الفنون والإبداع">الفنون والإبداع</option>
+        <option value="المواهب">المواهب</option>
+        <option value="السيارات">السيارات</option>
+        <option value="العقارات">العقارات</option>
+        <option value="الإلكترونيات">الإلكترونيات</option>
+        <option value="الخدمات">الخدمات</option>
+      </select>
+
+      <label for="listingTitle">اسم المنتج أو الخدمة</label>
+      <input id="listingTitle" type="text"
+        placeholder="مثلاً: هاتف سامسونغ"
+        maxlength="100" required>
+
+      <label for="listingPrice">السعر</label>
+      <input id="listingPrice" type="number"
+        min="0" step="0.01"
+        placeholder="أدخل السعر" required>
+
+      <label for="listingCurrency">العملة</label>
+      <select id="listingCurrency" required>
+        <option value="DZD">دينار جزائري (DZD)</option>
+        <option value="USD">دولار أمريكي (USD)</option>
+        <option value="EUR">يورو (EUR)</option>
+      </select>
+
+      <label for="listingImages">صور المنتج</label>
+      <input id="listingImages" type="file"
+        accept="image/*" multiple>
+
+      <div id="imagePreview"></div>
+
+      <label for="listingDescription">وصف المنتج أو الخدمة</label>
+      <textarea id="listingDescription"
+        rows="5" maxlength="2000"
+        placeholder="اكتب تفاصيل الإعلان..."></textarea>
+
+      <label for="listingPhone">رقم الهاتف</label>
+      <input id="listingPhone" type="tel"
+        placeholder="رقم التواصل">
+
+      <label for="listingCity">المدينة</label>
+      <input id="listingCity" type="text"
+        placeholder="مثلاً: الجزائر العاصمة">
+
+      <button id="publishButton" type="button">
+        نشر الإعلان
+      </button>
+
+      <button id="cancelPublishButton" type="button">
+        إلغاء
+      </button>
+
+      <p id="publishMessage" aria-live="polite"></p>
+
+    </form>
+  </section>
+
+  <h3>الإعلانات والمنتجات</h3>
+
+  <section id="listingsGrid" class="products">
+    <p id="emptyListings">
+      لا توجد إعلانات منشورة حالياً. كن أول من يضيف إعلاناً!
+    </p>
+  </section>
+
   <h3>منتجات مميزة</h3>
 
   <section class="products">
-
     <div class="product">
       <div class="picture">📱</div>
       <p>الهواتف والأجهزة</p>
-      <div class="price">أضف إعلانك</div>
+      <div class="price">اكتشف العروض</div>
     </div>
 
     <div class="product">
       <div class="picture">🎨</div>
       <p>الأعمال الفنية</p>
-      <div class="price">أضف إبداعك</div>
+      <div class="price">اكتشف الإبداع</div>
     </div>
 
     <div class="product">
@@ -92,7 +165,6 @@
       <p>السيارات</p>
       <div class="price">اكتشف العروض</div>
     </div>
-
   </section>
 
 </main>
@@ -106,36 +178,19 @@
   <p id="accountStatus">مرحباً بك في سوقنا</p>
 
   <label for="userName">الاسم الكامل</label>
-  <input
-    id="userName"
-    type="text"
-    placeholder="اكتب اسمك"
-    autocomplete="name"
-  >
+  <input id="userName" type="text"
+    placeholder="اكتب اسمك" autocomplete="name">
 
   <label for="userEmail">البريد الإلكتروني</label>
-  <input
-    id="userEmail"
-    type="email"
-    placeholder="البريد الإلكتروني"
-    autocomplete="email"
-  >
+  <input id="userEmail" type="email"
+    placeholder="البريد الإلكتروني" autocomplete="email">
 
   <label for="userPassword">كلمة المرور</label>
-  <input
-    id="userPassword"
-    type="password"
-    placeholder="كلمة المرور"
-    autocomplete="current-password"
-  >
+  <input id="userPassword" type="password"
+    placeholder="كلمة المرور" autocomplete="current-password">
 
-  <button id="registerButton" type="button">
-    إنشاء حساب جديد
-  </button>
-
-  <button id="loginButton" type="button">
-    تسجيل الدخول
-  </button>
+  <button id="registerButton" type="button">إنشاء حساب جديد</button>
+  <button id="loginButton" type="button">تسجيل الدخول</button>
 
   <button id="logoutButton" type="button" hidden>
     تسجيل الخروج
@@ -143,9 +198,7 @@
 
   <p id="accountMessage" aria-live="polite"></p>
 
-  <button id="closeAccount" type="button">
-    إغلاق
-  </button>
+  <button id="closeAccount" type="button">إغلاق</button>
 
 </section>
 
@@ -153,8 +206,6 @@
   سوقنا Souqna © 2026
   <p>التجارة والإبداع في مكان واحد</p>
 </footer>
-
-<!-- وظائف الموقع -->
 
 <script src="script.js"></script>
 
@@ -181,8 +232,6 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-// إعدادات مشروع سوقنا
-
 const firebaseConfig = {
   apiKey: "AIzaSyAWm2MFqlVyrkm0JJu57ndonHAkauFmKCg",
   authDomain: "souqna-f2b54.firebaseapp.com",
@@ -192,13 +241,9 @@ const firebaseConfig = {
   appId: "1:920782136934:web:852598f06e21348baeafa7"
 };
 
-// تشغيل Firebase
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
-// عناصر الحساب
 
 const accountButton = document.getElementById("accountButton");
 const accountBox = document.getElementById("accountBox");
@@ -215,45 +260,23 @@ const closeAccount = document.getElementById("closeAccount");
 const accountMessage = document.getElementById("accountMessage");
 const accountStatus = document.getElementById("accountStatus");
 
-// رسائل الأخطاء
-
 function friendlyError(error) {
 
   const errors = {
-    "auth/email-already-in-use":
-      "هذا البريد الإلكتروني مسجل بالفعل.",
-
-    "auth/invalid-email":
-      "البريد الإلكتروني غير صحيح.",
-
-    "auth/weak-password":
-      "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
-
-    "auth/user-not-found":
-      "لا يوجد حساب بهذا البريد الإلكتروني.",
-
-    "auth/wrong-password":
-      "كلمة المرور غير صحيحة.",
-
-    "auth/invalid-credential":
-      "بيانات الدخول غير صحيحة.",
-
-    "auth/too-many-requests":
-      "محاولات كثيرة. حاول لاحقاً.",
-
-    "auth/network-request-failed":
-      "تحقق من اتصال الإنترنت."
+    "auth/email-already-in-use": "هذا البريد الإلكتروني مسجل بالفعل.",
+    "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
+    "auth/weak-password": "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
+    "auth/user-not-found": "لا يوجد حساب بهذا البريد الإلكتروني.",
+    "auth/wrong-password": "كلمة المرور غير صحيحة.",
+    "auth/invalid-credential": "بيانات الدخول غير صحيحة.",
+    "auth/too-many-requests": "محاولات كثيرة. حاول لاحقاً.",
+    "auth/network-request-failed": "تحقق من اتصال الإنترنت."
   };
 
-  return errors[error.code] ||
-    "حدث خطأ. يرجى المحاولة مرة أخرى.";
+  return errors[error.code] || "حدث خطأ. يرجى المحاولة مرة أخرى.";
 }
 
-// فتح وإغلاق الحساب
-
-
-
-// إنشاء حساب جديد
+// إنشاء حساب
 
 registerButton.addEventListener("click", async () => {
 
@@ -262,8 +285,7 @@ registerButton.addEventListener("click", async () => {
   const password = userPassword.value;
 
   if (!name || !email || !password) {
-    accountMessage.textContent =
-      "يرجى إدخال جميع البيانات.";
+    accountMessage.textContent = "يرجى إدخال جميع البيانات.";
     return;
   }
 
@@ -279,20 +301,12 @@ registerButton.addEventListener("click", async () => {
   try {
 
     const result = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
+      auth, email, password
     );
 
     const user = result.user;
 
-    // حفظ اسم المستخدم في Firebase Authentication
-
-    await updateProfile(user, {
-      displayName: name
-    });
-
-    // حفظ بيانات المستخدم في Firestore
+    await updateProfile(user, { displayName: name });
 
     try {
 
@@ -308,19 +322,16 @@ registerButton.addEventListener("click", async () => {
 
     } catch (databaseError) {
 
-      console.error("Firestore error:", databaseError);
-
+      console.error(databaseError);
       accountMessage.textContent =
-        "تم إنشاء حسابك، لكن تعذر حفظ بيانات الملف الشخصي. يرجى مراجعة الاتصال وقواعد Firestore.";
+        "تم إنشاء الحساب، لكن تعذر حفظ بيانات الملف الشخصي.";
 
     }
 
   } catch (error) {
 
-    console.error("Registration error:", error);
-
-    accountMessage.textContent =
-      friendlyError(error);
+    console.error(error);
+    accountMessage.textContent = friendlyError(error);
 
   } finally {
 
@@ -348,21 +359,13 @@ loginButton.addEventListener("click", async () => {
 
   try {
 
-    await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    accountMessage.textContent =
-      "تم تسجيل الدخول بنجاح!";
+    await signInWithEmailAndPassword(auth, email, password);
+    accountMessage.textContent = "تم تسجيل الدخول بنجاح!";
 
   } catch (error) {
 
-    console.error("Login error:", error);
-
-    accountMessage.textContent =
-      friendlyError(error);
+    console.error(error);
+    accountMessage.textContent = friendlyError(error);
 
   } finally {
 
@@ -381,16 +384,12 @@ logoutButton.addEventListener("click", async () => {
   try {
 
     await signOut(auth);
-
-    accountMessage.textContent =
-      "تم تسجيل الخروج بنجاح.";
-
+    accountMessage.textContent = "تم تسجيل الخروج بنجاح.";
     userPassword.value = "";
 
   } catch (error) {
 
-    accountMessage.textContent =
-      friendlyError(error);
+    accountMessage.textContent = friendlyError(error);
 
   } finally {
 
@@ -400,7 +399,7 @@ logoutButton.addEventListener("click", async () => {
 
 });
 
-// متابعة حالة المستخدم
+// حالة المستخدم
 
 onAuthStateChanged(auth, (user) => {
 
@@ -412,19 +411,16 @@ onAuthStateChanged(auth, (user) => {
     registerButton.hidden = true;
     loginButton.hidden = true;
     logoutButton.hidden = false;
-
     userName.hidden = true;
     userPassword.value = "";
 
   } else {
 
-    accountStatus.textContent =
-      "مرحباً بك في سوقنا";
+    accountStatus.textContent = "مرحباً بك في سوقنا";
 
     registerButton.hidden = false;
     loginButton.hidden = false;
     logoutButton.hidden = true;
-
     userName.hidden = false;
 
   }
@@ -435,34 +431,30 @@ console.log("Souqna Firebase initialized successfully.");
 
 </script>
 
+<!-- فتح وإغلاق الحساب -->
+
 <script>
-  const accountButton = document.getElementById("accountButton");
-  const accountBox = document.getElementById("accountBox");
-  const closeAccount = document.getElementById("closeAccount");
+const accountButton = document.getElementById("accountButton");
+const accountBox = document.getElementById("accountBox");
+const closeAccount = document.getElementById("closeAccount");
 
-  accountButton.addEventListener("click", () => {
-    accountBox.hidden = !accountBox.hidden;
-  });
+accountButton.addEventListener("click", () => {
+  accountBox.hidden = !accountBox.hidden;
+});
 
-  closeAccount.addEventListener("click", () => {
-    accountBox.hidden = true;
-  });
+closeAccount.addEventListener("click", () => {
+  accountBox.hidden = true;
+});
 </script>
 
 <!-- Service Worker -->
 
 <script>
 if ("serviceWorker" in navigator) {
-
   window.addEventListener("load", () => {
-
     navigator.serviceWorker.register("./sw.js")
-      .catch(error => {
-        console.error("Service Worker error:", error);
-      });
-
+      .catch(error => console.error("Service Worker error:", error));
   });
-
 }
 </script>
 
