@@ -27,7 +27,9 @@
 
     <div class="logo">سوقنا</div>
 
-    <button id="accountButton" type="button">👤 حسابي</button>
+    <button id="accountButton" type="button">
+      👤 حسابي
+    </button>
   </div>
 
   <div class="search">
@@ -42,6 +44,7 @@
   <section class="welcome">
     <h2>أهلاً بك في سوقنا</h2>
     <p>عالم واحد يجمع التجارة والإبداع والمواهب.</p>
+
     <button id="openPublishButton" type="button">
       ＋ أضف إعلاناً جديداً
     </button>
@@ -105,18 +108,24 @@
 
       <div id="imagePreview"></div>
 
+      <p>
+        ملاحظة: رفع الصور مؤجل حالياً.
+        يمكنك نشر الإعلان دون صور.
+      </p>
+
       <label for="listingDescription">وصف المنتج أو الخدمة</label>
       <textarea id="listingDescription"
         rows="5" maxlength="2000"
-        placeholder="اكتب تفاصيل الإعلان..."></textarea>
+        placeholder="اكتب تفاصيل الإعلان..."
+        required></textarea>
 
       <label for="listingPhone">رقم الهاتف</label>
       <input id="listingPhone" type="tel"
-        placeholder="رقم التواصل">
+        placeholder="رقم التواصل" required>
 
       <label for="listingCity">المدينة</label>
       <input id="listingCity" type="text"
-        placeholder="مثلاً: الجزائر العاصمة">
+        placeholder="مثلاً: الجزائر العاصمة" required>
 
       <button id="publishButton" type="button">
         نشر الإعلان
@@ -135,13 +144,15 @@
 
   <section id="listingsGrid" class="products">
     <p id="emptyListings">
-      لا توجد إعلانات منشورة حالياً. كن أول من يضيف إعلاناً!
+      لا توجد إعلانات منشورة حالياً.
+      كن أول من يضيف إعلاناً!
     </p>
   </section>
 
   <h3>منتجات مميزة</h3>
 
   <section class="products">
+
     <div class="product">
       <div class="picture">📱</div>
       <p>الهواتف والأجهزة</p>
@@ -165,6 +176,7 @@
       <p>السيارات</p>
       <div class="price">اكتشف العروض</div>
     </div>
+
   </section>
 
 </main>
@@ -189,8 +201,13 @@
   <input id="userPassword" type="password"
     placeholder="كلمة المرور" autocomplete="current-password">
 
-  <button id="registerButton" type="button">إنشاء حساب جديد</button>
-  <button id="loginButton" type="button">تسجيل الدخول</button>
+  <button id="registerButton" type="button">
+    إنشاء حساب جديد
+  </button>
+
+  <button id="loginButton" type="button">
+    تسجيل الدخول
+  </button>
 
   <button id="logoutButton" type="button" hidden>
     تسجيل الخروج
@@ -207,14 +224,17 @@
   <p>التجارة والإبداع في مكان واحد</p>
 </footer>
 
+<!-- JavaScript الرئيسي -->
+
 <script src="script.js"></script>
 
 <!-- Firebase -->
 
 <script type="module">
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
 import {
   getAuth,
@@ -229,8 +249,16 @@ import {
   getFirestore,
   doc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  deleteDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+// إعدادات Firebase
 
 const firebaseConfig = {
   apiKey: "AIzaSyAWm2MFqlVyrkm0JJu57ndonHAkauFmKCg",
@@ -241,12 +269,29 @@ const firebaseConfig = {
   appId: "1:920782136934:web:852598f06e21348baeafa7"
 };
 
+// تشغيل Firebase
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const accountButton = document.getElementById("accountButton");
-const accountBox = document.getElementById("accountBox");
+// إتاحة خدمات Firebase لملف script.js
+
+window.souqnaFirebase = {
+  auth,
+  db,
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  serverTimestamp,
+  onAuthStateChanged,
+  deleteDoc,
+  doc
+};
+
+// عناصر الحساب
 
 const userName = document.getElementById("userName");
 const userEmail = document.getElementById("userEmail");
@@ -255,28 +300,45 @@ const userPassword = document.getElementById("userPassword");
 const registerButton = document.getElementById("registerButton");
 const loginButton = document.getElementById("loginButton");
 const logoutButton = document.getElementById("logoutButton");
-const closeAccount = document.getElementById("closeAccount");
 
 const accountMessage = document.getElementById("accountMessage");
 const accountStatus = document.getElementById("accountStatus");
 
+// رسائل الأخطاء
+
 function friendlyError(error) {
 
   const errors = {
-    "auth/email-already-in-use": "هذا البريد الإلكتروني مسجل بالفعل.",
-    "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
-    "auth/weak-password": "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
-    "auth/user-not-found": "لا يوجد حساب بهذا البريد الإلكتروني.",
-    "auth/wrong-password": "كلمة المرور غير صحيحة.",
-    "auth/invalid-credential": "بيانات الدخول غير صحيحة.",
-    "auth/too-many-requests": "محاولات كثيرة. حاول لاحقاً.",
-    "auth/network-request-failed": "تحقق من اتصال الإنترنت."
+    "auth/email-already-in-use":
+      "هذا البريد الإلكتروني مسجل بالفعل.",
+
+    "auth/invalid-email":
+      "البريد الإلكتروني غير صحيح.",
+
+    "auth/weak-password":
+      "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
+
+    "auth/user-not-found":
+      "لا يوجد حساب بهذا البريد الإلكتروني.",
+
+    "auth/wrong-password":
+      "كلمة المرور غير صحيحة.",
+
+    "auth/invalid-credential":
+      "بيانات الدخول غير صحيحة.",
+
+    "auth/too-many-requests":
+      "محاولات كثيرة. حاول لاحقاً.",
+
+    "auth/network-request-failed":
+      "تحقق من اتصال الإنترنت."
   };
 
-  return errors[error.code] || "حدث خطأ. يرجى المحاولة مرة أخرى.";
+  return errors[error.code] ||
+    "حدث خطأ. يرجى المحاولة مرة أخرى.";
 }
 
-// إنشاء حساب
+// إنشاء حساب جديد
 
 registerButton.addEventListener("click", async () => {
 
@@ -285,7 +347,8 @@ registerButton.addEventListener("click", async () => {
   const password = userPassword.value;
 
   if (!name || !email || !password) {
-    accountMessage.textContent = "يرجى إدخال جميع البيانات.";
+    accountMessage.textContent =
+      "يرجى إدخال جميع البيانات.";
     return;
   }
 
@@ -301,12 +364,16 @@ registerButton.addEventListener("click", async () => {
   try {
 
     const result = await createUserWithEmailAndPassword(
-      auth, email, password
+      auth,
+      email,
+      password
     );
 
     const user = result.user;
 
-    await updateProfile(user, { displayName: name });
+    await updateProfile(user, {
+      displayName: name
+    });
 
     try {
 
@@ -323,6 +390,7 @@ registerButton.addEventListener("click", async () => {
     } catch (databaseError) {
 
       console.error(databaseError);
+
       accountMessage.textContent =
         "تم إنشاء الحساب، لكن تعذر حفظ بيانات الملف الشخصي.";
 
@@ -359,8 +427,14 @@ loginButton.addEventListener("click", async () => {
 
   try {
 
-    await signInWithEmailAndPassword(auth, email, password);
-    accountMessage.textContent = "تم تسجيل الدخول بنجاح!";
+    await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    accountMessage.textContent =
+      "تم تسجيل الدخول بنجاح!";
 
   } catch (error) {
 
@@ -384,7 +458,10 @@ logoutButton.addEventListener("click", async () => {
   try {
 
     await signOut(auth);
-    accountMessage.textContent = "تم تسجيل الخروج بنجاح.";
+
+    accountMessage.textContent =
+      "تم تسجيل الخروج بنجاح.";
+
     userPassword.value = "";
 
   } catch (error) {
@@ -399,7 +476,7 @@ logoutButton.addEventListener("click", async () => {
 
 });
 
-// حالة المستخدم
+// متابعة حالة الحساب
 
 onAuthStateChanged(auth, (user) => {
 
@@ -411,16 +488,19 @@ onAuthStateChanged(auth, (user) => {
     registerButton.hidden = true;
     loginButton.hidden = true;
     logoutButton.hidden = false;
+
     userName.hidden = true;
     userPassword.value = "";
 
   } else {
 
-    accountStatus.textContent = "مرحباً بك في سوقنا";
+    accountStatus.textContent =
+      "مرحباً بك في سوقنا";
 
     registerButton.hidden = false;
     loginButton.hidden = false;
     logoutButton.hidden = true;
+
     userName.hidden = false;
 
   }
@@ -434,6 +514,7 @@ console.log("Souqna Firebase initialized successfully.");
 <!-- فتح وإغلاق الحساب -->
 
 <script>
+
 const accountButton = document.getElementById("accountButton");
 const accountBox = document.getElementById("accountBox");
 const closeAccount = document.getElementById("closeAccount");
@@ -445,17 +526,26 @@ accountButton.addEventListener("click", () => {
 closeAccount.addEventListener("click", () => {
   accountBox.hidden = true;
 });
+
 </script>
 
 <!-- Service Worker -->
 
 <script>
+
 if ("serviceWorker" in navigator) {
+
   window.addEventListener("load", () => {
+
     navigator.serviceWorker.register("./sw.js")
-      .catch(error => console.error("Service Worker error:", error));
+      .catch(error => {
+        console.error("Service Worker error:", error);
+      });
+
   });
+
 }
+
 </script>
 
 </body>
