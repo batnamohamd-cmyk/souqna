@@ -6,7 +6,7 @@
 // =====================================
 
 let selectedCategory = "";
-let allListings = [];
+let previewUrls = [];
 
 // =====================================
 // Firebase
@@ -17,7 +17,7 @@ function getFirebase() {
 }
 
 // =====================================
-// البحث
+// البحث والأقسام
 // =====================================
 
 function getSearchValue() {
@@ -27,8 +27,6 @@ function getSearchValue() {
 
 function searchItems() {
   selectedCategory = "";
-  renderListings();
-
   const value = getSearchValue();
 
   document.querySelectorAll(".category, .product").forEach(item => {
@@ -36,10 +34,6 @@ function searchItems() {
     item.hidden = value !== "" && !content.includes(value);
   });
 }
-
-// =====================================
-// اختيار قسم
-// =====================================
 
 function selectCategory(category) {
   const input = document.getElementById("search");
@@ -52,7 +46,12 @@ function selectCategory(category) {
     item.hidden = false;
   });
 
-  renderListings();
+  document.querySelectorAll(".product").forEach(product => {
+    const productCategory =
+      (product.dataset.category || product.textContent).toLowerCase();
+
+    product.hidden = !productCategory.includes(selectedCategory);
+  });
 
   const section = document.getElementById("listingsGrid");
 
@@ -64,27 +63,16 @@ function selectCategory(category) {
   }
 }
 
-// =====================================
-// إظهار الكل
-// =====================================
-
 function showAll() {
   selectedCategory = "";
-
-  const input = document.getElementById("search");
-
-  if (input) input.value = "";
 
   document.querySelectorAll(".category, .product").forEach(item => {
     item.hidden = false;
   });
 
-  renderListings();
+  const input = document.getElementById("search");
+  if (input) input.value = "";
 }
-
-// =====================================
-// أعلى الصفحة
-// =====================================
 
 function scrollToTop() {
   window.scrollTo({
@@ -92,10 +80,6 @@ function scrollToTop() {
     behavior: "smooth"
   });
 }
-
-// =====================================
-// معلومات سوقنا
-// =====================================
 
 function aboutSouqna() {
   alert(
@@ -106,179 +90,119 @@ function aboutSouqna() {
 }
 
 // =====================================
-// أدوات مساعدة
+// معاينة الصور
 // =====================================
 
-function showPublishMessage(message, isError = false) {
-  const element = document.getElementById("publishMessage");
+function clearImagePreview() {
+  previewUrls.forEach(url => URL.revokeObjectURL(url));
+  previewUrls = [];
 
-  if (!element) return;
-
-  element.textContent = message;
-  element.style.color = isError ? "#c0392b" : "";
-}
-
-function getCurrentUser() {
-  const firebase = getFirebase();
-
-  return firebase && firebase.auth
-    ? firebase.auth.currentUser
-    : null;
+  const imagePreview = document.getElementById("imagePreview");
+  if (imagePreview) imagePreview.innerHTML = "";
 }
 
 // =====================================
-// عرض الإعلانات
+// فتح وإغلاق نموذج الإعلان
 // =====================================
 
-async function loadListings() {
-  const firebase = getFirebase();
+function setupPublishForm() {
+  const openButton = document.getElementById("openPublishButton");
+  const publishBox = document.getElementById("publishBox");
+  const cancelButton = document.getElementById("cancelPublishButton");
+  const publishForm = document.getElementById("publishForm");
+  const imageInput = document.getElementById("listingImages");
+  const imagePreview = document.getElementById("imagePreview");
+  const message = document.getElementById("publishMessage");
+  const publishButton = document.getElementById("publishButton");
 
-  if (!firebase) {
-    console.error("Firebase is not ready.");
-    return;
-  }
+  if (!openButton || !publishBox || !publishForm) return;
 
-  const grid = document.getElementById("listingsGrid");
-
-  if (!grid) return;
-
-  try {
-    const listingsQuery = firebase.query(
-      firebase.collection(firebase.db, "listings"),
-      firebase.orderBy("createdAt", "desc")
-    );
-
-    const snapshot = await firebase.getDocs(listingsQuery);
-
-    allListings = snapshot.docs.map(item => ({
-      id: item.id,
-      ...item.data()
-    }));
-
-    renderListings();
-
-  } catch (error) {
-    console.error("Loading listings failed:", error);
-
-    grid.textContent = "تعذر تحميل الإعلانات حالياً.";
-  }
-}
-
-// =====================================
-// إنشاء بطاقة إعلان
-// =====================================
-
-function renderListings() {
-  const grid = document.getElementById("listingsGrid");
-
-  if (!grid) return;
-
-  grid.innerHTML = "";
-
-  const emptyMessage = document.createElement("p");
-  emptyMessage.id = "emptyListings";
-  emptyMessage.textContent = "لا توجد إعلانات منشورة حالياً. كن أول من يضيف إعلاناً!";
-
-  const searchValue = getSearchValue();
-
-  const filteredListings = allListings.filter(listing => {
-    const category = String(listing.category || "").toLowerCase();
-    const title = String(listing.title || "").toLowerCase();
-    const description = String(listing.description || "").toLowerCase();
-    const city = String(listing.city || "").toLowerCase();
-
-    const matchesCategory =
-      !selectedCategory || category === selectedCategory;
-
-    const matchesSearch =
-      !searchValue ||
-      title.includes(searchValue) ||
-      category.includes(searchValue) ||
-      description.includes(searchValue) ||
-      city.includes(searchValue);
-
-    return matchesCategory && matchesSearch;
+  openButton.addEventListener("click", () => {
+    publishBox.hidden = false;
+    publishBox.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
   });
 
-  if (filteredListings.length === 0) {
-    grid.appendChild(emptyMessage);
-    return;
+  if (cancelButton) {
+    cancelButton.addEventListener("click", () => {
+      publishBox.hidden = true;
+      publishForm.reset();
+      clearImagePreview();
+
+      if (message) message.textContent = "";
+    });
   }
 
-  filteredListings.forEach(listing => {
-    const card = document.createElement("div");
-    card.className = "product";
+  if (imageInput && imagePreview) {
+    imageInput.addEventListener("change", () => {
+      clearImagePreview();
 
-    const category = document.createElement("div");
-    category.className = "category";
-    category.textContent = listing.category || "عام";
+      const files = Array.from(imageInput.files || []);
 
-    const title = document.createElement("h3");
-    title.textContent = listing.title || "إعلان جديد";
+      if (files.length > 6) {
+        imageInput.value = "";
+        if (message) {
+          message.textContent = "يمكنك اختيار 6 صور كحد أقصى.";
+        }
+        return;
+      }
 
-    const price = document.createElement("div");
-    price.className = "price";
-    price.textContent =
-      String(listing.price ?? "") + " " +
-      String(listing.currency || "DZD");
+      if (message) message.textContent = "";
 
-    const description = document.createElement("p");
-    description.textContent = listing.description || "";
+      files.forEach(file => {
+        if (!file.type.startsWith("image/")) return;
 
-    const city = document.createElement("p");
-    city.textContent = "المدينة: " + (listing.city || "غير محددة");
+        const imageUrl = URL.createObjectURL(file);
+        previewUrls.push(imageUrl);
 
-    const phone = document.createElement("p");
-    phone.textContent = "الهاتف: " + (listing.phone || "غير محدد");
+        const img = document.createElement("img");
+        img.src = imageUrl;
+        img.alt = "معاينة صورة الإعلان";
 
-    card.appendChild(category);
-    card.appendChild(title);
-    card.appendChild(price);
-    card.appendChild(description);
-    card.appendChild(city);
-    card.appendChild(phone);
-
-    const user = getCurrentUser();
-
-    if (user && user.uid === listing.userId) {
-      const deleteButton = document.createElement("button");
-
-      deleteButton.type = "button";
-      deleteButton.textContent = "حذف الإعلان";
-
-      deleteButton.addEventListener("click", () => {
-        deleteListing(listing.id);
+        imagePreview.appendChild(img);
       });
+    });
+  }
 
-      card.appendChild(deleteButton);
-    }
-
-    grid.appendChild(card);
+  publishForm.addEventListener("submit", event => {
+    event.preventDefault();
+    publishListing();
   });
+
+  if (publishButton) {
+    publishButton.addEventListener("click", publishListing);
+  }
 }
 
 // =====================================
-// نشر إعلان جديد
+// نشر إعلان في Firestore
 // =====================================
+
+let publishing = false;
 
 async function publishListing() {
+  if (publishing) return;
+
   const firebase = getFirebase();
+  const message = document.getElementById("publishMessage");
+  const publishButton = document.getElementById("publishButton");
+  const imageInput = document.getElementById("listingImages");
 
   if (!firebase) {
-    showPublishMessage(
-      "قاعدة البيانات غير جاهزة. أعد تحميل الصفحة.",
-      true
-    );
+    if (message) {
+      message.textContent = "تعذر الاتصال بقاعدة البيانات. أعد تحميل الصفحة.";
+    }
     return;
   }
 
-  const user = getCurrentUser();
+  const user = firebase.auth.currentUser;
 
   if (!user) {
-    showPublishMessage(
-      "يرجى تسجيل الدخول قبل نشر الإعلان.",
-      true
-    );
+    if (message) {
+      message.textContent = "يجب تسجيل الدخول أولاً قبل نشر إعلان.";
+    }
     return;
   }
 
@@ -289,99 +213,185 @@ async function publishListing() {
   const description = document.getElementById("listingDescription");
   const phone = document.getElementById("listingPhone");
   const city = document.getElementById("listingCity");
-  const imageInput = document.getElementById("listingImages");
-  const publishButton = document.getElementById("publishButton");
 
   if (!category || !title || !price || !currency ||
       !description || !phone || !city) {
-    showPublishMessage("بعض خانات الإعلان غير موجودة.", true);
+    if (message) {
+      message.textContent = "تعذر العثور على بعض خانات الإعلان.";
+    }
     return;
   }
 
-  const categoryValue = category.value.trim();
-  const titleValue = title.value.trim();
-  const priceValue = Number(price.value);
-  const currencyValue = currency.value;
-  const descriptionValue = description.value.trim();
-  const phoneValue = phone.value.trim();
-  const cityValue = city.value.trim();
-
-  if (
-    !categoryValue ||
-    !titleValue ||
-    !price.value.trim() ||
-    !descriptionValue ||
-    !phoneValue ||
-    !cityValue
-  ) {
-    showPublishMessage("يرجى ملء جميع خانات الإعلان.", true);
+  if (!category.value || !title.value.trim() ||
+      !price.value.trim() || !description.value.trim() ||
+      !phone.value.trim() || !city.value.trim()) {
+    if (message) {
+      message.textContent = "يرجى ملء جميع خانات الإعلان.";
+    }
     return;
   }
 
-  if (!Number.isFinite(priceValue) || priceValue < 0) {
-    showPublishMessage("يرجى إدخال سعر صحيح.", true);
+  const numericPrice = Number(price.value);
+
+  if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+    if (message) {
+      message.textContent = "يرجى إدخال سعر صحيح.";
+    }
     return;
   }
 
-  const selectedFiles = imageInput
+  const files = imageInput
     ? Array.from(imageInput.files || [])
     : [];
 
-  if (selectedFiles.length > 0) {
-    showPublishMessage(
-      "نشر الصور غير متاح حالياً. أزل الصور وانشر الإعلان النصي.",
-      true
-    );
+  if (files.length > 0) {
+    if (message) {
+      message.textContent =
+        "نشر الصور غير متاح حالياً. أزل الصور وانشر الإعلان النصي مؤقتاً.";
+    }
     return;
   }
 
-  publishButton.disabled = true;
-  showPublishMessage("جارٍ نشر إعلانك...");
+  publishing = true;
+
+  if (publishButton) publishButton.disabled = true;
+  if (message) message.textContent = "جارٍ نشر إعلانك...";
 
   try {
     await firebase.addDoc(
       firebase.collection(firebase.db, "listings"),
       {
         userId: user.uid,
-        title: titleValue,
-        category: categoryValue,
-        price: priceValue,
-        currency: currencyValue,
-        description: descriptionValue,
-        phone: phoneValue,
-        city: cityValue,
+        title: title.value.trim(),
+        category: category.value,
+        price: numericPrice,
+        currency: currency.value,
+        description: description.value.trim(),
+        phone: phone.value.trim(),
+        city: city.value.trim(),
         createdAt: firebase.serverTimestamp()
       }
     );
 
-    showPublishMessage("تم نشر إعلانك بنجاح!");
+    if (message) {
+      message.textContent = "تم نشر إعلانك بنجاح!";
+    }
 
-    document.getElementById("publishForm").reset();
+    const form = document.getElementById("publishForm");
+    if (form) form.reset();
 
-    const imagePreview = document.getElementById("imagePreview");
-
-    if (imagePreview) imagePreview.innerHTML = "";
+    clearImagePreview();
 
     await loadListings();
 
-    setTimeout(() => {
-      const box = document.getElementById("publishBox");
-
-      if (box) box.hidden = true;
-
-      showPublishMessage("");
-    }, 1800);
-
   } catch (error) {
-    console.error("Publishing listing failed:", error);
+    console.error("Publish listing error:", error);
 
-    showPublishMessage(
-      "تعذر نشر الإعلان. تحقق من اتصال الإنترنت وقواعد Firestore.",
-      true
-    );
+    if (message) {
+      message.textContent =
+        "تعذر نشر الإعلان. تحقق من اتصال الإنترنت وصلاحيات قاعدة البيانات.";
+    }
 
   } finally {
-    publishButton.disabled = false;
+    publishing = false;
+    if (publishButton) publishButton.disabled = false;
+  }
+}
+
+// =====================================
+// عرض الإعلانات
+// =====================================
+
+async function loadListings() {
+  const firebase = getFirebase();
+  const grid = document.getElementById("listingsGrid");
+
+  if (!firebase || !grid) return;
+
+  grid.innerHTML = "<p>جارٍ تحميل الإعلانات...</p>";
+
+  try {
+    const listingsQuery = firebase.query(
+      firebase.collection(firebase.db, "listings"),
+      firebase.orderBy("createdAt", "desc")
+    );
+
+    const snapshot = await firebase.getDocs(listingsQuery);
+
+    grid.innerHTML = "";
+
+    if (snapshot.empty) {
+      grid.innerHTML =
+        '<p id="emptyListings">لا توجد إعلانات منشورة حالياً. كن أول من يضيف إعلاناً!</p>';
+      return;
+    }
+
+    snapshot.forEach(documentSnapshot => {
+      const listing = documentSnapshot.data();
+      const listingId = documentSnapshot.id;
+
+      const card = document.createElement("div");
+      card.className = "product";
+      card.dataset.category = listing.category || "";
+
+      const picture = document.createElement("div");
+      picture.className = "picture";
+      picture.textContent = "📦";
+
+      const categoryText = document.createElement("p");
+      categoryText.textContent = listing.category || "";
+
+      const titleText = document.createElement("h4");
+      titleText.textContent = listing.title || "إعلان";
+
+      const priceText = document.createElement("div");
+      priceText.className = "price";
+      priceText.textContent =
+        `${listing.price} ${listing.currency || "DZD"}`;
+
+      const descriptionText = document.createElement("p");
+      descriptionText.textContent = listing.description || "";
+
+      const cityText = document.createElement("p");
+      cityText.textContent = "المدينة: " + (listing.city || "");
+
+      const phoneText = document.createElement("p");
+      phoneText.textContent = "الهاتف: " + (listing.phone || "");
+
+      card.appendChild(picture);
+      card.appendChild(categoryText);
+      card.appendChild(titleText);
+      card.appendChild(priceText);
+      card.appendChild(descriptionText);
+      card.appendChild(cityText);
+      card.appendChild(phoneText);
+
+      const currentUser = firebase.auth.currentUser;
+
+      if (currentUser && currentUser.uid === listing.userId) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "حذف إعلاني";
+
+        deleteButton.addEventListener("click", () => {
+          deleteListing(listingId);
+        });
+
+        card.appendChild(deleteButton);
+      }
+
+      grid.appendChild(card);
+    });
+
+    if (getSearchValue() || selectedCategory) {
+      applyCurrentFilters();
+    }
+
+  } catch (error) {
+    console.error("Load listings error:", error);
+
+    grid.innerHTML =
+      "<p>تعذر تحميل الإعلانات. تحقق من صلاحيات قاعدة البيانات.</p>";
   }
 }
 
@@ -391,25 +401,13 @@ async function publishListing() {
 
 async function deleteListing(listingId) {
   const firebase = getFirebase();
-  const user = getCurrentUser();
 
-  if (!firebase || !user) {
-    alert("يرجى تسجيل الدخول أولاً.");
-    return;
-  }
+  if (!firebase) return;
 
-  const listing = allListings.find(item => item.id === listingId);
+  const user = firebase.auth.currentUser;
 
-  if (!listing) {
-    alert("الإعلان غير موجود.");
-    return;
-  }
-
-  if (
-    listing.userId !== user.uid &&
-    user.uid !== "OW3OIewWJqVZKFKM0XY7AzjCZSy1"
-  ) {
-    alert("لا تملك صلاحية حذف هذا الإعلان.");
+  if (!user) {
+    alert("يجب تسجيل الدخول أولاً.");
     return;
   }
 
@@ -420,48 +418,36 @@ async function deleteListing(listingId) {
       firebase.doc(firebase.db, "listings", listingId)
     );
 
+    alert("تم حذف الإعلان بنجاح.");
     await loadListings();
 
-    alert("تم حذف الإعلان بنجاح.");
-
   } catch (error) {
-    console.error("Deleting listing failed:", error);
-
-    alert("تعذر حذف الإعلان. تحقق من صلاحيات Firestore.");
+    console.error("Delete listing error:", error);
+    alert("تعذر حذف الإعلان. تحقق من صلاحيات قاعدة البيانات.");
   }
 }
 
 // =====================================
-// نموذج الإعلان
+// تطبيق البحث والتصفية
 // =====================================
 
-function setupPublishForm() {
-  const openButton = document.getElementById("openPublishButton");
-  const publishBox = document.getElementById("publishBox");
-  const cancelButton = document.getElementById("cancelPublishButton");
-  const publishButton = document.getElementById("publishButton");
+function applyCurrentFilters() {
+  const searchValue = getSearchValue();
 
-  if (!openButton || !publishBox) return;
+  document.querySelectorAll(".product").forEach(product => {
+    const content = product.textContent.toLowerCase();
+    const category = (product.dataset.category || "").toLowerCase();
 
-  openButton.addEventListener("click", () => {
-    publishBox.hidden = false;
+    const matchesSearch =
+      !searchValue || content.includes(searchValue);
 
-    publishBox.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+    const matchesCategory =
+      !selectedCategory ||
+      category.includes(selectedCategory) ||
+      content.includes(selectedCategory);
+
+    product.hidden = !(matchesSearch && matchesCategory);
   });
-
-  if (cancelButton) {
-    cancelButton.addEventListener("click", () => {
-      publishBox.hidden = true;
-      showPublishMessage("");
-    });
-  }
-
-  if (publishButton) {
-    publishButton.addEventListener("click", publishListing);
-  }
 }
 
 // =====================================
@@ -489,6 +475,8 @@ document.addEventListener("DOMContentLoaded", () => {
     firebase.onAuthStateChanged(firebase.auth, () => {
       loadListings();
     });
+  } else {
+    console.error("Firebase connection is not ready.");
   }
 
   console.log("Souqna website is ready!");
@@ -503,6 +491,3 @@ window.selectCategory = selectCategory;
 window.showAll = showAll;
 window.scrollToTop = scrollToTop;
 window.aboutSouqna = aboutSouqna;
-window.loadListings = loadListings;
-window.publishListing = publishListing;
-window.deleteListing = deleteListing;
